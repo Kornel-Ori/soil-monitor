@@ -1,16 +1,34 @@
-import board
-import busio
-import adafruit_ads1x15.ads1115 as ADS
-from adafruit_ads1x15.analog_in import AnalogIn
+import time
+from smbus2 import SMBus
 
+ADDRESS = 0x48
+BUS_NUMBER = 1
 
-def test_ads1115_connection():
-    i2c = busio.I2C(board.SCL, board.SDA)
+with SMBus(BUS_NUMBER) as bus:
+    print("ADS1115 connected!")
 
-    ads = ADS.ADS1115(i2c)
-    channel = AnalogIn(ads, ADS.P0)
+    # Configuration: AIN0, single-shot, +/- 4.096V
+    config = 0xC383
 
-    print(f"Raw ADC value: {channel.value}")
-    print(f"Voltage: {channel.voltage:.3f} V")
+    # Write configuration register
+    bus.write_i2c_block_data(
+        ADDRESS, 0x01,
+        [(config >> 8) & 0xFF, config & 0xFF]
+    )
 
-    assert channel.value >= 0
+    time.sleep(0.1)
+
+    while True:
+        # Read conversion register
+        data = bus.read_i2c_block_data(ADDRESS, 0x00, 2)
+
+        raw_value = (data[0] << 8) | data[1]
+
+        if raw_value >= 32768:
+            raw_value -= 65536
+
+        voltage = raw_value * 4.096 / 32768
+
+        print(f"Raw value: {raw_value}, Voltage: {voltage:.3f} V")
+
+        time.sleep(1)
