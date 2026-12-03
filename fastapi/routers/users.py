@@ -1,14 +1,51 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
 from database import get_db
-from auth import hash_password
-from schemas import UserCreate, UserResponse, UserUpdate
+from auth import hash_password, verify_password, create_access_token, CurrentUser
+from schemas import UserCreate, UserResponse, UserUpdate, TokenResponse
 
 
 router = APIRouter(prefix="/users", tags=["Users"])
+
+auth_router = APIRouter(prefix="/api/users", tags=["Authentication"])
+
+
+@auth_router.post("/token", response_model=TokenResponse)
+async def login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(
+        select(models.User).where(models.User.email == form_data.username)
+    )
+
+    user = result.scalar_one_or_none()
+
+    if user is None or not verify_password(
+        form_data.password,
+        user.password_hash
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Incorrect email or password",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    access_token = create_access_token(user.id)
+
+    return TokenResponse(
+        access_token=access_token,
+        token_type="bearer"
+    )
+
+
+@auth_router.get("/me", response_model=UserResponse)
+async def get_current_user_details(current_user: CurrentUser):
+    return current_user
 
 
 @router.get("/", response_model=list[UserResponse])
