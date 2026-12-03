@@ -1,6 +1,7 @@
 # uv run uvicorn main:app --reload
 # ads1115 library: uv add adafruit-circuitpython-ads1x15
 
+
 from fastapi import FastAPI, Request, Form, Depends
 from fastapi import FastAPI, Depends, HTTPException, status, Request
 
@@ -8,31 +9,47 @@ from fastapi import FastAPI, Depends, HTTPException, status, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
+
 from sqlalchemy import select
-from sqlalchemy.orm import Session
-from database import get_db
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from database import Base, engine, get_db
 from auth import verify_password, create_access_token, JWT_EXPIRE_MINUTES
 
 import models
-from database import Base, engine
 from routers import plants, users, nodes, readings
 
-Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
+    yield
+
+    # Shutdown
+    await engine.dispose()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+# Routers
 app.include_router(plants.router)
 app.include_router(users.router)
 app.include_router(nodes.router)
 app.include_router(readings.router)
 
+
+# Static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 templates = Jinja2Templates(directory="templates")
 
 
 @app.get("/", include_in_schema=False)
-def login_page(request: Request):
+async def login_page(request: Request):
     return templates.TemplateResponse(
         request,
         "login.html",
@@ -41,7 +58,7 @@ def login_page(request: Request):
 
 
 @app.get("/home", include_in_schema=False, name="home")
-def home(request: Request):
+async def home(request: Request):
     return templates.TemplateResponse(
         request,
         "home.html",
@@ -50,15 +67,16 @@ def home(request: Request):
 
 
 @app.post("/login", include_in_schema=False)
-def login(
+async def login(
     request: Request,
     email: str = Form(...),
     password: str = Form(...),
-    db: Session = Depends(get_db)
+    db: AsyncSession = Depends(get_db)
 ):
-    result = db.execute(
+    result = await db.execute(
         select(models.User).where(models.User.email == email)
     )
+
     user = result.scalar_one_or_none()
 
     if user is None or not verify_password(password, user.password_hash):
