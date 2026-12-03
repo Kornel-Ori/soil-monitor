@@ -2,10 +2,9 @@
 # ads1115 library: uv add adafruit-circuitpython-ads1x15
 
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request, Form, Depends
-from fastapi import FastAPI, Depends, HTTPException, status, Request
-
-
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
@@ -104,11 +103,3 @@ async def login(
     )
 
     return response
-
-
-@app.get("/about", include_in_schema=False)
-def about(request: Request):
-    return templates.TemplateResponse(
-        request,
-        "about.html"
-    )
