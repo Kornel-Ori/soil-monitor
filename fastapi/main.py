@@ -1,10 +1,11 @@
-<<<<<<< Updated upstream
 # uv run uvicorn main:app --reload
-=======
-from contextlib import asynccontextmanager
->>>>>>> Stashed changes
+# ads1115 library: uv add adafruit-circuitpython-ads1x15
+
 
 from fastapi import FastAPI, Request, Form, Depends
+from fastapi import FastAPI, Depends, HTTPException, status, Request
+
+
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
@@ -103,7 +104,6 @@ async def login(
     )
 
     return response
-<<<<<<< Updated upstream
 
 
 @app.get("/about", include_in_schema=False)
@@ -112,5 +112,3 @@ def about(request: Request):
         request,
         "about.html"
     )
-=======
->>>>>>> Stashed changes
