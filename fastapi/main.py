@@ -37,6 +37,7 @@ app = FastAPI(lifespan=lifespan)
 # Routers
 app.include_router(plants.router)
 app.include_router(users.router)
+app.include_router(users.auth_router)
 app.include_router(nodes.router)
 app.include_router(readings.router)
 
