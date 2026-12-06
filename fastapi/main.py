@@ -1,7 +1,6 @@
 # uv run uvicorn main:app --reload
 # ads1115 library: uv add adafruit-circuitpython-ads1x15
 
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Form, Depends
@@ -10,23 +9,17 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 
 from sqlalchemy import select
-<<<<<<< Updated upstream
-from sqlalchemy.ext.asyncio import AsyncSession
-
-from database import Base, engine, get_db
-=======
-<<<<<<< Updated upstream
-from sqlalchemy.orm import Session
-from database import get_db
->>>>>>> Stashed changes
-from auth import verify_password, create_access_token, JWT_EXPIRE_MINUTES
-=======
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
 from database import Base, engine, get_db
-from auth import (verify_password, hash_password, create_access_token, JWT_EXPIRE_MINUTES, CurrentUser)
->>>>>>> Stashed changes
+from auth import (
+    verify_password,
+    hash_password,
+    create_access_token,
+    JWT_EXPIRE_MINUTES,
+    CurrentUser
+)
 
 import models
 from routers import plants, users, nodes, readings
@@ -61,6 +54,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
+# Login page
 @app.get("/", include_in_schema=False)
 async def login_page(request: Request):
     return templates.TemplateResponse(
@@ -70,13 +64,8 @@ async def login_page(request: Request):
     )
 
 
+# Home page
 @app.get("/home", include_in_schema=False, name="home")
-<<<<<<< Updated upstream
-async def home(request: Request):
-=======
-<<<<<<< Updated upstream
-def home(request: Request):
-=======
 async def home(
     request: Request,
     current_user: CurrentUser,
@@ -87,17 +76,20 @@ async def home(
             models.Plant.user_id == current_user.id
         )
     )
+
     plants_list = result.scalars().all()
 
->>>>>>> Stashed changes
->>>>>>> Stashed changes
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"title": "Plant Soil Level"}
+        {
+            "title": "Plant Soil Level",
+            "plants": plants_list
+        }
     )
 
 
+# Login
 @app.post("/login", include_in_schema=False)
 async def login(
     request: Request,
@@ -135,15 +127,10 @@ async def login(
         max_age=JWT_EXPIRE_MINUTES * 60
     )
 
-<<<<<<< Updated upstream
-    return response
-=======
-<<<<<<< Updated upstream
-    return response
-=======
     return response
 
 
+# Registration page
 @app.get("/register", include_in_schema=False)
 async def register_page(request: Request):
     return templates.TemplateResponse(
@@ -153,6 +140,7 @@ async def register_page(request: Request):
     )
 
 
+# Process registration
 @app.post("/register", include_in_schema=False)
 async def register(
     request: Request,
@@ -229,5 +217,3 @@ async def register(
         )
 
     return RedirectResponse("/", status_code=303)
->>>>>>> Stashed changes
->>>>>>> Stashed changes
