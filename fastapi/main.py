@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from database import Base, engine, get_db
-from auth import verify_password, create_access_token, JWT_EXPIRE_MINUTES
+from auth import verify_password, create_access_token, JWT_EXPIRE_MINUTES, CurrentUser
 
 import models
 from routers import plants, users, nodes, readings
@@ -58,11 +58,26 @@ async def login_page(request: Request):
 
 
 @app.get("/home", include_in_schema=False, name="home")
-async def home(request: Request):
+async def home(
+    request: Request,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.user_id == current_user.id
+        )
+    )
+
+    plants_list = result.scalars().all()
+
     return templates.TemplateResponse(
         request,
         "home.html",
-        {"title": "Plant Soil Level"}
+        {
+            "title": "Plant Soil Level",
+            "plants": plants_list
+        }
     )
 
 

@@ -1,10 +1,23 @@
-from fastapi.schemas import ReadingCreate
+from schemas import ReadingCreate
 
-reading = ReadingCreate(
-    sensor="Plant Sensor 1",
-    content=35.5,
-    user_id=1
-)
 
-print(reading)
-print(reading.model_dump())
+def test_reading_create():
+    reading = ReadingCreate(
+        moisture_percent=35.5,
+        node_id=1
+    )
+
+    assert reading.moisture_percent == 35.5
+    assert reading.node_id == 1
+
+
+def test_reading_create_dump():
+    reading = ReadingCreate(
+        moisture_percent=40.0,
+        node_id=1
+    )
+
+    assert reading.model_dump() == {
+        "moisture_percent": 40.0,
+        "node_id": 1
+    }

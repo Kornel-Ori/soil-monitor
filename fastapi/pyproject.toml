@@ -7,11 +7,16 @@ dependencies = [
     "aiosqlite>=0.22.1",
     "email-validator>=2.3.0",
     "fastapi[standard]>=0.128.8",
-    "greenlet>=3.2.5",
+    "greenlet>=3.0",
     "jinja2>=3.1.6",
     "paho-mqtt>=2.2.0",
     "pwdlib[argon2]>=0.2.1",
     "pydantic>=2.13.5",
     "pyjwt>=2.15.1",
-    "sqlalchemy>=2.0.55",
+    "sqlalchemy[asyncio]>=2.0.55",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4.2",
 ]

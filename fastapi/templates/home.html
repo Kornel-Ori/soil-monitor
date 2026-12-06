@@ -4,6 +4,32 @@
 
 {% block content %}
 
+<div class="container mt-4">
+    <h2>My Plants</h2>
+
+    {% if plants %}
+        <div class="row">
+            {% for plant in plants %}
+                <div class="col-md-4 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                {{ plant.plant_name }}
+                            </h5>
+
+                            <p>Location: {{ plant.location }}</p>
+                            <p>Minimum moisture: {{ plant.min_moisture }}%</p>
+                            <p>Maximum moisture: {{ plant.max_moisture }}%</p>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p>You haven't added any plants yet.</p>
+    {% endif %}
+</div>
+
 {% if reading %}
 
 <div class="plant-dashboard">
