@@ -17,7 +17,10 @@ async def get_all_nodes(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/{node_id}", response_model=NodeResponse)
-async def get_node(node_id: int, db: AsyncSession = Depends(get_db)):
+async def get_node(
+    node_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Node, node_id)
 
     if result is None:
@@ -29,8 +32,15 @@ async def get_node(node_id: int, db: AsyncSession = Depends(get_db)):
     return result
 
 
-@router.post("/", response_model=NodeResponse, status_code=status.HTTP_201_CREATED)
-async def create_new_node(node: NodeCreate, db: AsyncSession = Depends(get_db)):
+@router.post(
+    "/",
+    response_model=NodeResponse,
+    status_code=status.HTTP_201_CREATED
+)
+async def create_new_node(
+    node: NodeCreate,
+    db: AsyncSession = Depends(get_db)
+):
     result = models.Node(**node.model_dump())
 
     db.add(result)
@@ -63,8 +73,14 @@ async def update_existing_node(
     return result
 
 
-@router.delete("/{node_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_existing_node(node_id: int, db: AsyncSession = Depends(get_db)):
+@router.delete(
+    "/{node_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_existing_node(
+    node_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Node, node_id)
 
     if result is None:

@@ -17,7 +17,10 @@ async def get_all_plants(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/{plant_id}", response_model=PlantResponse)
-async def get_plant(plant_id: int, db: AsyncSession = Depends(get_db)):
+async def get_plant(
+    plant_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Plant, plant_id)
 
     if result is None:
@@ -29,8 +32,15 @@ async def get_plant(plant_id: int, db: AsyncSession = Depends(get_db)):
     return result
 
 
-@router.post("/", response_model=PlantResponse, status_code=status.HTTP_201_CREATED)
-async def create_new_plant(plant: PlantCreate, db: AsyncSession = Depends(get_db)):
+@router.post(
+    "/",
+    response_model=PlantResponse,
+    status_code=status.HTTP_201_CREATED
+)
+async def create_new_plant(
+    plant: PlantCreate,
+    db: AsyncSession = Depends(get_db)
+):
     result = models.Plant(**plant.model_dump())
 
     db.add(result)
@@ -63,8 +73,14 @@ async def update_existing_plant(
     return result
 
 
-@router.delete("/{plant_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_existing_plant(plant_id: int, db: AsyncSession = Depends(get_db)):
+@router.delete(
+    "/{plant_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_existing_plant(
+    plant_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Plant, plant_id)
 
     if result is None:

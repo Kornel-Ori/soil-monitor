@@ -16,8 +16,14 @@ async def get_all_readings(db: AsyncSession = Depends(get_db)):
     return result.scalars().all()
 
 
-@router.get("/plants/{plant_id}/readings", response_model=list[ReadingResponse])
-async def get_plant_readings(plant_id: int, db: AsyncSession = Depends(get_db)):
+@router.get(
+    "/plants/{plant_id}/readings",
+    response_model=list[ReadingResponse]
+)
+async def get_plant_readings(
+    plant_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     plant = await db.get(models.Plant, plant_id)
 
     if plant is None:
@@ -37,7 +43,10 @@ async def get_plant_readings(plant_id: int, db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/readings/{reading_id}", response_model=ReadingResponse)
-async def get_reading(reading_id: int, db: AsyncSession = Depends(get_db)):
+async def get_reading(
+    reading_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Reading, reading_id)
 
     if result is None:
@@ -49,8 +58,15 @@ async def get_reading(reading_id: int, db: AsyncSession = Depends(get_db)):
     return result
 
 
-@router.post("/readings/", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
-async def create_new_reading(reading: ReadingCreate, db: AsyncSession = Depends(get_db)):
+@router.post(
+    "/readings/",
+    response_model=ReadingResponse,
+    status_code=status.HTTP_201_CREATED
+)
+async def create_new_reading(
+    reading: ReadingCreate,
+    db: AsyncSession = Depends(get_db)
+):
     result = models.Reading(**reading.model_dump())
 
     db.add(result)
@@ -60,7 +76,10 @@ async def create_new_reading(reading: ReadingCreate, db: AsyncSession = Depends(
     return result
 
 
-@router.patch("/readings/{reading_id}", response_model=ReadingResponse)
+@router.patch(
+    "/readings/{reading_id}",
+    response_model=ReadingResponse
+)
 async def update_existing_reading(
     reading_id: int,
     reading: ReadingUpdate,
@@ -83,8 +102,14 @@ async def update_existing_reading(
     return result
 
 
-@router.delete("/readings/{reading_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_existing_reading(reading_id: int, db: AsyncSession = Depends(get_db)):
+@router.delete(
+    "/readings/{reading_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+async def delete_existing_reading(
+    reading_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.Reading, reading_id)
 
     if result is None:

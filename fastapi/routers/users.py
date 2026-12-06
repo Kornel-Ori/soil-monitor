@@ -5,7 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
 from database import get_db
-from auth import hash_password, verify_password, create_access_token, CurrentUser
+from auth import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    CurrentUser
+)
 from schemas import UserCreate, UserResponse, UserUpdate, TokenResponse
 
 
@@ -20,7 +25,9 @@ async def login(
     db: AsyncSession = Depends(get_db)
 ):
     result = await db.execute(
-        select(models.User).where(models.User.email == form_data.username)
+        select(models.User).where(
+            models.User.email == form_data.username.lower()
+        )
     )
 
     user = result.scalar_one_or_none()
@@ -55,7 +62,10 @@ async def get_all_users(db: AsyncSession = Depends(get_db)):
 
 
 @router.get("/{user_id}", response_model=UserResponse)
-async def get_user(user_id: int, db: AsyncSession = Depends(get_db)):
+async def get_user(
+    user_id: int,
+    db: AsyncSession = Depends(get_db)
+):
     result = await db.get(models.User, user_id)
 
     if result is None:
@@ -67,19 +77,26 @@ async def get_user(user_id: int, db: AsyncSession = Depends(get_db)):
     return result
 
 
-@router.post("/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-async def create_new_user(user: UserCreate, db: AsyncSession = Depends(get_db)):
-    result = models.User(
+@router.post(
+    "/",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED
+)
+async def create_new_user(
+    user: UserCreate,
+    db: AsyncSession = Depends(get_db)
+):
+    new_user = models.User(
         username=user.username,
         email=user.email,
         password_hash=hash_password(user.password)
     )
 
-    db.add(result)
+    db.add(new_user)
     await db.commit()
-    await db.refresh(result)
+    await db.refresh(new_user)
 
-    return result
+    return new_user
 
 
 @router.patch("/{user_id}", response_model=UserResponse)
