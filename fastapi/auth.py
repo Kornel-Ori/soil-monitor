@@ -7,7 +7,7 @@ from typing import Annotated
 
 import jwt
 from dotenv import load_dotenv
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, status, Request
 from fastapi.security import OAuth2PasswordBearer
 from pwdlib import PasswordHash
 from sqlalchemy import select
@@ -30,7 +30,8 @@ if not JWT_SECRET_KEY:
 
 
 oauth2_scheme = OAuth2PasswordBearer(
-    tokenUrl="/api/users/token"
+    tokenUrl="/api/users/token",
+    auto_error=False
 )
 
 
@@ -82,10 +83,22 @@ def verify_access_token(token: str) -> str | None:
         return None
 
 
+
 async def get_current_user(
-    token: Annotated[str, Depends(oauth2_scheme)],
+    request: Request,
+    token: Annotated[str | None, Depends(oauth2_scheme)],
     db: Annotated[AsyncSession, Depends(get_db)]
 ) -> models.User:
+
+    # Check cookie first, then Bearer token
+    token = request.cookies.get("access_token") or token
+
+    if token is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
 
     user_id = verify_access_token(token)
 
@@ -119,6 +132,5 @@ async def get_current_user(
         )
 
     return user
-
 
 CurrentUser = Annotated[models.User, Depends(get_current_user)]
