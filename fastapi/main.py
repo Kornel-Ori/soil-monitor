@@ -10,6 +10,8 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from database import Base, engine, get_db
 from auth import (
@@ -66,6 +68,7 @@ async def home(
     current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
+    # Get the user's plants
     result = await db.execute(
         select(models.Plant).where(
             models.Plant.user_id == current_user.id
@@ -74,12 +77,28 @@ async def home(
 
     plants_list = result.scalars().all()
 
+    # Get the latest sensor reading for the user's plants
+    reading_result = await db.execute(
+        select(models.Reading)
+        .join(models.Node)
+        .join(models.Plant)
+        .where(
+            models.Plant.user_id == current_user.id
+        )
+        .options(selectinload(models.Reading.node))
+        .order_by(models.Reading.recorded_at.desc())
+        .limit(1)
+    )
+
+    latest_reading = reading_result.scalar_one_or_none()
+
     return templates.TemplateResponse(
         request,
         "home.html",
         {
             "title": "Plant Soil Level",
             "plants": plants_list,
+            "reading": latest_reading,
             "current_user": current_user
         }
     )
