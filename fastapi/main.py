@@ -1,208 +1,262 @@
 # uv run uvicorn main:app --reload
-from fastapi import FastAPI, Depends, HTTPException, status, Request
+
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request, Form, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from fastapi.responses import RedirectResponse
+
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from database import Base, engine, get_db
+from auth import (
+    verify_password,
+    hash_password,
+    create_access_token,
+    JWT_EXPIRE_MINUTES,
+    CurrentUser
+)
 
 import models
-from database import Base, engine, get_db
-from auth import hash_password
-#from mqtt_listener import start_mqtt_listener, stop_mqtt_listener
-from schemas import NodeCreate, NodeResponse, PlantCreate, PlantResponse, PlantSpeciesResponse, PlantUpdate, ReadingCreate, ReadingResponse, ReadingUpdate, UserResponse, UserCreate, UserUpdate
+from routers import plants, users, nodes, readings
 
-Base.metadata.create_all(bind=engine)
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
+    yield
+
+    await engine.dispose()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+# Routers
+app.include_router(plants.router)
+app.include_router(users.router)
+app.include_router(users.auth_router)
+app.include_router(nodes.router)
+app.include_router(readings.router)
+
+
+# Static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
+
 templates = Jinja2Templates(directory="templates")
 
-@app.get("/", include_in_schema=False, name="home")
-def home(request: Request):
-    return templates.TemplateResponse(request, "home.html", {"title": "Plant Soil Level"})
+
+@app.get("/", include_in_schema=False)
+async def login_page_home(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {"hide_navigation": True}
+    )
 
 
-#--------Users
-@app.get("/users/", response_model=list[UserResponse])
-def get_all_users(db: Session = Depends(get_db)):
-    result = db.execute(select(models.User))
-    return result.scalars().all()
+@app.get("/login", include_in_schema=False)
+async def login_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {"hide_navigation": True}
+    )
 
 
-@app.get("/users/{user_id}", response_model=UserResponse)
-def get_user(user_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.User, user_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    return result
+@app.get("/home", include_in_schema=False, name="home")
+async def home(
+    request: Request,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    # Get the user's plants
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.user_id == current_user.id
+        )
+    )
+
+    plants_list = result.scalars().all()
+
+    # Get the latest sensor reading for the user's plants
+    reading_result = await db.execute(
+        select(models.Reading)
+        .join(models.Node)
+        .join(models.Plant)
+        .where(
+            models.Plant.user_id == current_user.id
+        )
+        .options(selectinload(models.Reading.node))
+        .order_by(models.Reading.recorded_at.desc())
+        .limit(1)
+    )
+
+    latest_reading = reading_result.scalar_one_or_none()
+
+    return templates.TemplateResponse(
+        request,
+        "home.html",
+        {
+            "title": "Plant Soil Level",
+            "plants": plants_list,
+            "reading": latest_reading,
+            "current_user": current_user
+        }
+    )
 
 
-@app.post("/users/", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
-def create_new_user(user: UserCreate, db: Session = Depends(get_db)):
-    result = models.User(
-        username=user.username,
-        email=user.email,
-        password_hash=hash_password(user.password))
-    db.add(result)
-    db.commit()
-    db.refresh(result)
-    return result
+@app.get("/about", include_in_schema=False)
+async def about_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "about.html",
+        {"hide_navigation": False}
+    )
 
 
-@app.patch("/users/{user_id}", response_model=UserResponse)
-def update_existing_user(user_id: int, user: UserUpdate, db: Session = Depends(get_db)):
-    result = db.get(models.User, user_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found")
-    for key, value in user.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
-    db.commit()
-    db.refresh(result)
-    return result   
+@app.post("/login", include_in_schema=False)
+async def login(
+    request: Request,
+    email: str = Form(...),
+    password: str = Form(...),
+    db: AsyncSession = Depends(get_db)
+):
+    email = email.strip().lower()
+
+    result = await db.execute(
+        select(models.User).where(
+            models.User.email == email
+        )
+    )
+
+    user = result.scalar_one_or_none()
+
+    if user is None or not verify_password(
+        password, user.password_hash
+    ):
+        return templates.TemplateResponse(
+            request,
+            "login.html",
+            {
+                "hide_navigation": True,
+                "error": "Incorrect email or password."
+            },
+            status_code=401
+        )
+
+    token = create_access_token(user.id)
+
+    response = RedirectResponse("/home", status_code=303)
+
+    response.set_cookie(
+        key="access_token",
+        value=token,
+        httponly=True,
+        secure=False,
+        samesite="lax",
+        max_age=JWT_EXPIRE_MINUTES * 60
+    )
+
+    return response
 
 
-#--------PlantsSpecies
-@app.get("/plants_species/", response_model=list[PlantSpeciesResponse])
-def get_all_plants_species(db: Session = Depends(get_db)):
-    result = db.execute(select(models.PlantSpecies))
-    return result.scalars().all()
-
-@app.get("/plants_species/{species_id}", response_model=PlantSpeciesResponse)
-def get_plant_species(species_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.PlantSpecies, species_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant species not found")
-    return result
+@app.get("/logout", include_in_schema=False)
+async def logout():
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(key="access_token", path="/")
+    return response
 
 
-#--------Plants
-@app.get("/plants/", response_model=list[PlantResponse])
-def get_all_plants(db: Session = Depends(get_db)):
-    result = db.execute(select(models.Plant))
-    return result.scalars().all()
-
-@app.get("/plants/{plant_id}", response_model=PlantResponse)
-def get_plant(plant_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Plant, plant_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
-    return result
-
-@app.post("/plants/", response_model=PlantResponse, status_code=status.HTTP_201_CREATED)
-def create_new_plant(plant: PlantCreate, db: Session = Depends(get_db)):
-    result = models.Plant(**plant.model_dump())
-    db.add(result)
-    db.commit()
-    db.refresh(result)
-    return result
-
-@app.patch("/plants/{plant_id}", response_model=PlantResponse)
-def update_existing_plant(plant_id: int, plant: PlantUpdate, db: Session = Depends(get_db)):
-    result = db.get(models.Plant, plant_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
-    for key, value in plant.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
-    db.commit()
-    db.refresh(result)
-    return result   
-
-@app.delete("/plants/{plant_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_existing_plant(plant_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Plant, plant_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Plant not found")
-    db.delete(result)
-    db.commit()
-    return None
+@app.get("/register", include_in_schema=False)
+async def register_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "register.html",
+        {"hide_navigation": True}
+    )
 
 
-#--------Nodes
-@app.get("/nodes/", response_model=list[NodeResponse])
-def get_all_nodes(db: Session = Depends(get_db)):
-    result = db.execute(select(models.Node))
-    return result.scalars().all()
+@app.post("/register", include_in_schema=False)
+async def register(
+    request: Request,
+    username: str = Form(...),
+    email: str = Form(...),
+    password: str = Form(...),
+    db: AsyncSession = Depends(get_db)
+):
+    username = username.strip()
+    email = email.strip().lower()
 
+    if len(username) < 3 or len(username) > 50:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "hide_navigation": True,
+                "error": "Username must be between 3 and 50 characters."
+            },
+            status_code=400
+        )
 
-@app.get("/nodes/{node_id}", response_model=NodeResponse)
-def get_node(node_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Node, node_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Node not found")
-    return result
+    if len(password) < 8 or len(password) > 72:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "hide_navigation": True,
+                "error": "Password must be between 8 and 72 characters."
+            },
+            status_code=400
+        )
 
+    result = await db.execute(
+        select(models.User).where(
+            (models.User.username == username) |
+            (models.User.email == email)
+        )
+    )
 
-@app.patch("/nodes/", response_model=NodeResponse, status_code=status.HTTP_201_CREATED)
-def create_new_node(node: NodeCreate, db: Session = Depends(get_db)):
-    result = models.Node(**node.model_dump())
-    db.add(result)
-    db.commit()
-    db.refresh(result)
-    return result
+    existing_user = result.scalar_one_or_none()
 
+    if existing_user:
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "hide_navigation": True,
+                "error": "Username or email is already registered."
+            },
+            status_code=400
+        )
 
-@app.patch("/nodes/{node_id}", response_model=NodeResponse)
-def update_existing_node(node_id: int, node: NodeCreate, db: Session = Depends(get_db)):
-    result = db.get(models.Node, node_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Node not found")
-    for key, value in node.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
-    db.commit()
-    db.refresh(result)
-    return result   
+    new_user = models.User(
+        username=username,
+        email=email,
+        password_hash=hash_password(password)
+    )
 
+    db.add(new_user)
 
-@app.delete("/nodes/{node_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_existing_node(node_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Node, node_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Node not found")
-    db.delete(result)
-    db.commit()
-    return None
+    try:
+        await db.commit()
+    except IntegrityError:
+        await db.rollback()
+        return templates.TemplateResponse(
+            request,
+            "register.html",
+            {
+                "hide_navigation": True,
+                "error": "Username or email is already registered."
+            },
+            status_code=400
+        )
 
-#--------Readings
-@app.get("/readings/", response_model=list[ReadingResponse])
-def get_all_readings(db: Session = Depends(get_db)):
-    result = db.execute(select(models.Reading))
-    return result.scalars().all()
-
-@app.get("/readings/{reading_id}", response_model=ReadingResponse)
-def get_reading(reading_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Reading, reading_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reading not found")
-    return result
-
-
-@app.post("/readings/", response_model=ReadingResponse, status_code=status.HTTP_201_CREATED)
-def create_new_reading(reading: ReadingCreate, db: Session = Depends(get_db)):
-    result = models.Reading(**reading.model_dump())
-    db.add(result)
-    db.commit()
-    db.refresh(result)
-    return result
-
-
-@app.patch("/readings/{reading_id}", response_model=ReadingResponse)
-def update_existing_reading(reading_id: int, reading: ReadingUpdate, db: Session = Depends(get_db)):
-    result = db.get(models.Reading, reading_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reading not found")
-    for key, value in reading.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
-    db.commit()
-    db.refresh(result)
-    return result
-
-
-@app.delete("/readings/{reading_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_existing_reading(reading_id: int, db: Session = Depends(get_db)):
-    result = db.get(models.Reading, reading_id)
-    if result is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Reading not found")
-    db.delete(result)
-    db.commit()
-    return None
+    return RedirectResponse("/", status_code=303)

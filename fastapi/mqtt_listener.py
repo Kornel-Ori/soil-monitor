@@ -16,6 +16,9 @@ MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
 # Dedicated asyncio event loop for database operations
 async_loop = asyncio.new_event_loop()
 
+async def save_reading(node_id: int, moisture_percent: float):
+    async with SessionLocal() as db:
+        node = await db.get(models.Node, node_id)
 
 async def save_reading(node_id: int, moisture_percent: float):
     async with SessionLocal() as db:

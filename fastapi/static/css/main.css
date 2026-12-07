@@ -1,44 +1,18 @@
 
-/* General */
+/* General page styling */
 body {
-    font-family: Arial, sans-serif;
-}
-
-/* Plant cards */
-.card {
-    border-radius: 12px;
-    overflow: hidden;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.card:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1) !important;
+    min-height: 100vh;
 }
 
 /* Plant images */
 .plant-image {
     width: 100%;
-    height: 200px;
+    height: 350px;
     object-fit: cover;
+    border-radius: 8px;
 }
 
-/* Dashboard headings */
-h1, h2, h3 {
-    color: #245c38;
-}
-
-/* Moisture progress bar */
-.progress {
-    border-radius: 10px;
-    background-color: #e5e7eb;
-}
-
-.progress-bar {
-    border-radius: 10px;
-}
-
-/* Navigation */
-.navbar-brand {
-    letter-spacing: 0.3px;
+/* Chart containers */
+.chart-container {
+    height: 300px;
 }

@@ -20,3 +20,11 @@ htmlcov/
 .idea/
 .vscode/
 .DS_Store
+
+# SQLite databases
+*.db
+
+# Private keys
+*.pem
+*.key
+*.ppk
