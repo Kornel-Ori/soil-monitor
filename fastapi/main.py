@@ -27,13 +27,11 @@ from routers import plants, users, nodes, readings
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
     yield
 
-    # Shutdown
     await engine.dispose()
 
 
@@ -105,13 +103,19 @@ async def login(
     password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
+    email = email.strip().lower()
+
     result = await db.execute(
-        select(models.User).where(models.User.email == email)
+        select(models.User).where(
+            models.User.email == email
+        )
     )
 
     user = result.scalar_one_or_none()
 
-    if user is None or not verify_password(password, user.password_hash):
+    if user is None or not verify_password(
+        password, user.password_hash
+    ):
         return templates.TemplateResponse(
             request,
             "login.html",

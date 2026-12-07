@@ -23,3 +23,8 @@ htmlcov/
 
 # SQLite databases
 *.db
+
+# Private keys
+*.pem
+*.key
+*.ppk
