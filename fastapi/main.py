@@ -61,7 +61,6 @@ async def login_page(request: Request):
     )
 
 
-# Login page
 @app.get("/", include_in_schema=False)
 async def login_page_home(request: Request):
     return templates.TemplateResponse(
@@ -147,8 +146,7 @@ async def login(
 async def register_page(request: Request):
     return templates.TemplateResponse(
         request,
-        "register.html",
-        {"hide_navigation": True}
+        "register.html"
     )
 
 
@@ -229,3 +227,17 @@ async def register(
         )
 
     return RedirectResponse("/", status_code=303)
+
+
+# Logout
+@app.get("/logout", include_in_schema=False)
+async def logout():
+    response = RedirectResponse("/", status_code=303)
+
+    response.delete_cookie(
+        key="access_token",
+        httponly=True,
+        secure=False,
+        samesite="lax"
+    )
+    return response
