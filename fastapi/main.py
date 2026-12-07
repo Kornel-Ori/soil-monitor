@@ -54,6 +54,15 @@ templates = Jinja2Templates(directory="templates")
 
 
 @app.get("/", include_in_schema=False)
+async def login_page_home(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+        {"hide_navigation": True}
+    )
+
+
+@app.get("/login", include_in_schema=False)
 async def login_page(request: Request):
     return templates.TemplateResponse(
         request,
@@ -156,6 +165,13 @@ async def login(
         max_age=JWT_EXPIRE_MINUTES * 60
     )
 
+    return response
+
+
+@app.get("/logout", include_in_schema=False)
+async def logout():
+    response = RedirectResponse("/", status_code=303)
+    response.delete_cookie(key="access_token", path="/")
     return response
 
 
