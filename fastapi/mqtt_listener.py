@@ -9,13 +9,16 @@ from database import SessionLocal, engine
 import models
 
 
-MQTT_BROKER = os.getenv("MQTT_BROKER", "localhost")
-MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
+MQTT_BROKER = os.getenv("MQTT_BROKER", "100.96.150.86")
+MQTT_PORT = int(os.getenv("MQTT_PORT", "8883"))
 
 
 # Dedicated asyncio event loop for database operations
 async_loop = asyncio.new_event_loop()
 
+async def save_reading(node_id: int, moisture_percent: float):
+    async with SessionLocal() as db:
+        node = await db.get(models.Node, node_id)
 
 async def save_reading(node_id: int, moisture_percent: float):
     async with SessionLocal() as db:
@@ -107,6 +110,8 @@ client = mqtt.Client(
 
 client.on_connect = on_connect
 client.on_message = on_message
+client.tls_set()
+client.tls_insecure_set(True)
 
 
 # Start the asyncio database loop in a background thread
