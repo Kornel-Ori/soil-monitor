@@ -55,12 +55,20 @@ templates = Jinja2Templates(directory="templates")
 
 
 # Login page
-@app.get("/", include_in_schema=False)
+@app.get("/login", include_in_schema=False)
 async def login_page(request: Request):
     return templates.TemplateResponse(
         request,
         "login.html",
-        {"hide_navigation": True}
+    )
+
+
+# Login page
+@app.get("/", include_in_schema=False)
+async def login_page_home(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
     )
 
 
