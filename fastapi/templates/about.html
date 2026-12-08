@@ -16,8 +16,10 @@
                     and helping users care for their plants.
                 </p>
 
+                {% if not current_user %}
                 <a href="/login" class="btn btn-success me-2">Login</a>
                 <a href="/register" class="btn btn-outline-success">Register</a>
+                {% endif %}
             </div>
 
             <h3 class="mt-4">What is Soil Monitor?</h3>

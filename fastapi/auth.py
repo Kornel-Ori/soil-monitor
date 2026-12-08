@@ -134,3 +134,31 @@ async def get_current_user(
     return user
 
 CurrentUser = Annotated[models.User, Depends(get_current_user)]
+
+
+async def get_optional_current_user(
+    request: Request,
+    token: Annotated[str | None, Depends(oauth2_scheme)],
+    db: Annotated[AsyncSession, Depends(get_db)]
+    ) -> models.User | None:
+
+    token = request.cookies.get("access_token") or token
+
+    if token is None:
+        return None
+
+    user_id = verify_access_token(token)
+
+    if user_id is None:
+        return None
+
+    try:
+        user_id_int = int(user_id)
+    except (TypeError, ValueError):
+        return None
+
+    result = await db.execute(
+        select(models.User).where(models.User.id == user_id_int)
+    )
+
+    return result.scalar_one_or_none()

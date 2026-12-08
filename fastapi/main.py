@@ -1,5 +1,4 @@
 # uv run uvicorn main:app --reload
-# ads1115 library: uv add adafruit-circuitpython-ads1x15
 
 from contextlib import asynccontextmanager
 
@@ -9,6 +8,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.responses import RedirectResponse
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
@@ -18,7 +18,8 @@ from auth import (
     hash_password,
     create_access_token,
     JWT_EXPIRE_MINUTES,
-    CurrentUser
+    CurrentUser,
+    get_optional_current_user
 )
 
 import models
@@ -53,18 +54,15 @@ templates = Jinja2Templates(directory="templates")
 
 
 @app.get("/", include_in_schema=False)
-async def about_page(request: Request):
-    return templates.TemplateResponse(
-        request,
-        "about.html"
-    )
-
-
 @app.get("/about", include_in_schema=False)
-async def about_page(request: Request):
+async def about_page(
+    request: Request,
+    current_user: models.User | None = Depends(get_optional_current_user)
+):
     return templates.TemplateResponse(
         request,
-        "about.html"
+        "about.html",
+        {"current_user": current_user}
     )
 
 
@@ -83,14 +81,29 @@ async def home(
 
     plants_list = result.scalars().all()
 
+    reading_result = await db.execute(
+        select(models.Reading)
+        .join(models.Node)
+        .join(models.Plant)
+        .where(models.Plant.user_id == current_user.id)
+        .options(selectinload(models.Reading.node))
+        .order_by(models.Reading.recorded_at.desc())
+        .limit(1)
+    )
+
+    reading = reading_result.scalar_one_or_none()
+
     return templates.TemplateResponse(
         request,
         "home.html",
         {
             "title": "Plant Soil Level",
-            "plants": plants_list
+            "plants": plants_list,
+            "reading": reading,
+            "current_user": current_user
         }
     )
+
 
 
 # Login page
