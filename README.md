@@ -94,8 +94,6 @@ The ADS1115 communicates with the Raspberry Pi through I2C.
 
 ![Soil Monitor Hardware Wiring Diagram](images/soil-monitor-wiring.png)
 
-See [Hardware Setup](docs/hardware-setup.md) for wiring details.
-
 ## Deployment and Hosting
 
 The application is hosted on an AWS EC2 Ubuntu server and accessed through [soilmonitor.ie](https://soilmonitor.ie).
