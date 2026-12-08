@@ -105,6 +105,35 @@ async def home(
     )
 
 
+# History page
+@app.get("/history", include_in_schema=False)
+async def history(
+    request: Request,
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(
+        select(models.Reading)
+        .join(models.Node)
+        .join(models.Plant)
+        .where(models.Plant.user_id == current_user.id)
+        .options(selectinload(models.Reading.node))
+        .order_by(models.Reading.recorded_at.desc())
+        .limit(100)
+    )
+
+    readings = result.scalars().all()
+
+    return templates.TemplateResponse(
+        request,
+        "history.html",
+        {
+            "title": "Reading History",
+            "readings": readings,
+            "current_user": current_user
+        }
+    )
+
 
 # Login page
 @app.get("/login", include_in_schema=False)

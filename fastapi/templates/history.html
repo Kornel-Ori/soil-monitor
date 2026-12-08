@@ -1,0 +1,56 @@
+{% extends "layout.html" %}
+
+{% block title %}History | Soil Monitor{% endblock %}
+
+{% block content %}
+
+<div class="container py-3">
+
+    <div class="mb-4">
+        <h2 class="text-success">Reading History</h2>
+        <p class="text-muted">
+            Previous soil moisture measurements.
+        </p>
+    </div>
+
+    {% if readings %}
+
+    <div class="card shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+
+                <thead class="table-success">
+                    <tr>
+                        <th>Date and Time</th>
+                        <th>Moisture</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for reading in readings %}
+                    <tr>
+                        <td>
+                            {{ reading.recorded_at.strftime("%d %b %Y, %H:%M") }}
+                        </td>
+                        <td>
+                            <strong>{{ "%.1f"|format(reading.moisture_percent) }}%</strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+    {% else %}
+
+    <div class="alert alert-info">
+        No sensor readings available yet.
+    </div>
+
+    {% endif %}
+
+</div>
+
+{% endblock %}
