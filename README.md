@@ -34,13 +34,14 @@ A FastAPI web application hosted on AWS receives and stores the readings in an S
 - Deploy and host the application on an AWS EC2 server using Docker.
 - Develop a modular system that can be extended with additional sensors in the future.
 
-### How It Works
+### ## How It Works
 
-1. Soil moisture sensor measures the moisture level of a plant.
-2. The Raspberry Pi reads the sensor values.
-3. The software compares each reading against configurable moisture thresholds.
-4. The corresponding LED indicates the current moisture status.
-5. The process repeats continuously, allowing the system to monitor multiple plants.
+1. **Soil Moisture Measurement:** The analogue soil moisture sensor measures the moisture level in the soil and produces an analogue voltage signal.
+2. **Analogue-to-Digital Conversion:** The ADS1115 ADC converts the sensor's analogue signal into digital readings that can be processed by the Raspberry Pi.
+3. **Data Processing:** A Python script running on the Raspberry Pi reads the voltage and calculates the soil moisture percentage using provisional calibration values.
+4. **MQTT Communication:** The Raspberry Pi publishes the calculated moisture readings to an MQTT broker over a secure TLS connection. Readings are sent every 10 minutes.
+5. **Data Storage:** The MQTT listener running on the AWS server receives the messages and stores the readings in an SQLite database.
+6. **Web Dashboard:** The FastAPI web application retrieves the stored readings and displays the latest soil moisture measurements and historical data to authenticated users.
    
 ### Hardware Requirements
 
