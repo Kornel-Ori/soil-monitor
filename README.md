@@ -42,7 +42,17 @@ A FastAPI web application hosted on AWS receives and stores the readings in an S
 4. **MQTT Communication:** The Raspberry Pi publishes the calculated moisture readings to an MQTT broker over a secure TLS connection. Readings are sent every 10 minutes.
 5. **Data Storage:** The MQTT listener running on the AWS server receives the messages and stores the readings in an SQLite database.
 6. **Web Dashboard:** The FastAPI web application retrieves the stored readings and displays the latest soil moisture measurements and historical data to authenticated users.
-   
+
+## Features
+
+- **User Authentication:** User registration and login to provide secure access to individual accounts.
+- **Plant Management:** View plant information associated with the logged-in user.
+- **Soil Moisture Monitoring:** Display the latest soil moisture percentage for each plant.
+- **Sensor Status:** Display the sensor connection status and the time of the last measurement.
+- **Historical Readings:** View previously collected soil moisture readings.
+- **Automated Data Collection:** Collect and transmit sensor readings every 10 minutes using MQTT.
+- **Web-Based Dashboard:** Access the application through a responsive web interface.
+
 ### Hardware Requirements
 
 The Soil Monitor system uses the following hardware components:
