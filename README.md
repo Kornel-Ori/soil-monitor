@@ -30,15 +30,38 @@ Each sensor monitors the moisture level of the soil in a plant pot. The Raspberr
    
 ### Hardware Requirements
 
-- Raspberry Pi 5
-- Soil Moisture Sensor Kit
-  - Moisture Sensor Spade
-  - Moisture Sensor Comparator Board (based on LM393)
-  - LED Indicators 
-- ADS1115 16-bit ADC module (16 bit, 4 channel analog to digital converter)
+The Soil Monitor system uses the following hardware components:
+
+- **Raspberry Pi 5** – collects sensor readings and communicates with the MQTT broker.
+- **Soil Moisture Sensor Kit**
+  - Moisture sensor probe (spade)
+  - Moisture sensor comparator module (LM393)
+  - LED indicators
+- **ADS1115 16-bit ADC module** – converts the analogue sensor output into digital readings.
 - Breadboard and jumper wires
 - Plant pots and soil for testing
 
+#### Wiring
+
+**Soil Moisture Sensor to Raspberry Pi 5**
+
+| Sensor connection | Raspberry Pi connection |
+|---|---|
+| VCC | 3.3V |
+| GND | Common GND |
+| AO | ADS1115 A0 |
+
+**ADS1115 to Raspberry Pi 5**
+
+| ADS1115 connection | Raspberry Pi physical pin | Raspberry Pi GPIO |
+|---|---|---|
+| VDD | Pin 1 (3.3V) | — |
+| GND | Pin 6 (GND) | — |
+| SDA | Pin 3 | GPIO 2 (SDA) |
+| SCL | Pin 5 | GPIO 3 (SCL) |
+| A0 | Sensor AO output | — |
+
+The soil moisture sensor's digital output (DO) is not used. The analogue output (AO) is connected to channel A0 of the ADS1115, which communicates with the Raspberry Pi over I2C.
 ### Deployment & Hosting
 
 The Soil Monitor application is deployed on an AWS EC2 Ubuntu server and accessed through the domain soilmonitor.ie.
