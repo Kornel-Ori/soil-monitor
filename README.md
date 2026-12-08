@@ -1,5 +1,15 @@
-### Visit: 
-[www.soilmonitor.ie]
+# Raspberry Pi Soil Moisture Monitoring System
+
+### Visit
+[www.soilmonitor.ie](https://www.soilmonitor.ie)
+
+### Web Dashboard
+
+![Soil Monitor Homepage](images/homepage.png)
+
+### Hardware Setup
+
+![Raspberry Pi Soil Monitor Device](images/soil-monitor-device.jpg)
 
 ### Raspberry Pi Soil Moisture Monitoring System
 
