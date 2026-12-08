@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="{{ url_for('static', path='css/main.css') }}">
 </head>
 
-<body class="bg-light">
+<body class="bg-light min-vh-100 d-flex flex-column">
 
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-dark bg-success">
@@ -78,14 +78,14 @@
     </nav>
 
     <!-- Main content -->
-    <main class="container py-4">
+    <main class="container py-3 py-md-4 flex-grow-1">
         {% block content %}{% endblock %}
     </main>
 
     <!-- Footer -->
-    <footer class="bg-white border-top py-3 mt-4">
+    <footer class="bg-white border-top py-2 mt-auto">
         <div class="container text-center text-muted">
-            <small>
+            <small style="font-size: 0.7rem;">
                 Soil Monitor | Raspberry Pi Soil Moisture Monitoring Project | Kornel Ori | 2026
             </small>
         </div>
