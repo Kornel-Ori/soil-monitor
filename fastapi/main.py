@@ -52,20 +52,19 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
-# Login page
-@app.get("/login", include_in_schema=False)
-async def login_page(request: Request):
+@app.get("/", include_in_schema=False)
+async def about_page(request: Request):
     return templates.TemplateResponse(
         request,
-        "login.html",
+        "about.html"
     )
 
 
-@app.get("/", include_in_schema=False)
-async def login_page_home(request: Request):
+@app.get("/about", include_in_schema=False)
+async def about_page(request: Request):
     return templates.TemplateResponse(
         request,
-        "login.html",
+        "about.html"
     )
 
 
@@ -94,7 +93,15 @@ async def home(
     )
 
 
-# Login
+# Login page
+@app.get("/login", include_in_schema=False)
+async def login_page(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html",
+    )
+
+
 @app.post("/login", include_in_schema=False)
 async def login(
     request: Request,
