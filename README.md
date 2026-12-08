@@ -62,6 +62,12 @@ The Soil Monitor system uses the following hardware components:
 | A0 | Sensor AO output | — |
 
 The soil moisture sensor's digital output (DO) is not used. The analogue output (AO) is connected to channel A0 of the ADS1115, which communicates with the Raspberry Pi over I2C.
+
+#### Wiring Diagram
+
+The following diagram illustrates the connections between the soil moisture sensor, ADS1115 ADC module and Raspberry Pi 5.
+
+![Soil Monitor Hardware Wiring](images/soil-monitor-wiring.png)
 ### Deployment & Hosting
 
 The Soil Monitor application is deployed on an AWS EC2 Ubuntu server and accessed through the domain soilmonitor.ie.
