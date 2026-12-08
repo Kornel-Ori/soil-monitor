@@ -1,51 +1,65 @@
- 
 {% extends "layout.html" %}
 
 {% block title %}About | Soil Monitor{% endblock title %}
 
 {% block content %}
+
 <div class="container py-5">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <h1 class="mb-4">About Soil Monitor</h1>
 
+
+            <div class="text-center mb-5">
+                <h1 class="text-success mb-3">🌱 About Soil Monitor</h1>
+                <p class="lead">
+                    A smart IoT solution for monitoring soil moisture
+                    and helping users care for their plants.
+                </p>
+
+                <a href="/login" class="btn btn-success me-2">Login</a>
+                <a href="/register" class="btn btn-outline-success">Register</a>
+            </div>
+
+            <h3 class="mt-4">What is Soil Monitor?</h3>
             <p>
                 Soil Monitor is an Internet of Things (IoT) project developed
                 to monitor soil moisture levels using connected sensors and
-                a Raspberry Pi.
+                a Raspberry Pi. It allows users to view moisture readings
+                remotely through a web-based dashboard.
             </p>
 
+            <h3 class="mt-4">How Does It Work?</h3>
             <p>
-                The system collects soil moisture readings and sends the data
-                to a FastAPI application, where readings are stored in a
-                database and displayed on a dashboard.
+                A soil moisture sensor measures the moisture level in the soil.
+                The Raspberry Pi collects the analogue readings through an
+                ADS1115 analogue-to-digital converter and calculates an
+                estimated moisture percentage.
+            </p>
+            <p>
+                The readings are transmitted using MQTT to a FastAPI
+                application hosted on AWS, where they are stored in a
+                database and displayed on the user's dashboard.
             </p>
 
             <h3 class="mt-4">Project Purpose</h3>
             <p>
                 The aim is to help users monitor soil conditions, understand
-                moisture changes over time and make better decisions about
-                when plants need watering.
-            </p>
-
-            <h3 class="mt-4">Internet of Things (IoT)</h3>
-            <p>
-                This project demonstrates how physical sensors, hardware,
-                software and databases can work together. The Raspberry Pi
-                collects data from the soil moisture sensor through an
-                ADS1115 analogue-to-digital converter and communicates with
-                the application.
+                moisture changes and make more informed decisions about
+                when their plants need watering.
             </p>
 
             <h3 class="mt-4">Technologies Used</h3>
             <ul>
-                <li>Raspberry Pi 5</li>
-                <li>Soil moisture sensor and ADS1115 ADC</li>
+                <li>Raspberry Pi 5 and soil moisture sensor</li>
+                <li>ADS1115 analogue-to-digital converter</li>
                 <li>Python</li>
-                <li>FastAPI</li>
-                <li>SQLite and SQLAlchemy</li>
+                <li>MQTT and Mosquitto</li>
+                <li>FastAPI and SQLAlchemy</li>
+                <li>SQLite database</li>
+                <li>AWS cloud hosting</li>
                 <li>HTML, CSS and Bootstrap</li>
             </ul>
+
         </div>
     </div>
 </div>
