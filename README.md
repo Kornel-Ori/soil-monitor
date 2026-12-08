@@ -7,16 +7,22 @@ A Raspberry Pi-based IoT project that monitors soil moisture levels using an ana
 
 #### Project Overview
 
-The Soil Monitor system uses a Raspberry Pi 5 and an ADS1115 analogue-to-digital converter to collect soil moisture measurements. The readings are transmitted using MQTT to a FastAPI application hosted on AWS. Users can access the web dashboard to monitor their plants and review previous measurements.
+The aim of this project is to develop an IoT-based soil moisture monitoring system that collects readings from plant pots using a Raspberry Pi 5.
+
+An analogue soil moisture sensor measures the moisture level in the soil. An ADS1115 analogue-to-digital converter allows the Raspberry Pi to read the sensor's analogue output. The Raspberry Pi processes the measurements and publishes the results to an MQTT broker.
+
+A FastAPI web application hosted on AWS receives and stores the readings in an SQLite database. Users can log in to the web dashboard to view their plants, monitor the latest soil moisture measurements and access historical reading data.
 
 #### Objectives
 
-- Monitor soil moisture levels to help maintain healthy plants.
-- Collect, process and store real-time moisture readings using a Raspberry Pi.
-- Develop a modular system that can be expanded with additional sensors.
-- Practise Python programming, GPIO control and hardware integration.
-- Develop a web dashboard using FastAPI to display moisture levels and historical data.
-- Deploy and host the application on an AWS server using Docker.
+- Monitor soil moisture levels using an analogue soil moisture sensor.
+- Collect and process sensor readings using a Raspberry Pi 5 and ADS1115 ADC.
+- Transmit sensor measurements using MQTT communication.
+- Store historical soil moisture readings in an SQLite database.
+- Develop a web dashboard using FastAPI to display plant information and moisture measurements.
+- Implement user authentication to provide access to individual plant data.
+- Deploy and host the application on an AWS EC2 server using Docker.
+- Develop a modular system that can be extended with additional sensors in the future.
 
 ### How It Works
 
