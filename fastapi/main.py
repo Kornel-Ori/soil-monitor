@@ -126,7 +126,6 @@ async def login(
             request,
             "login.html",
             {
-                "hide_navigation": True,
                 "error": "Incorrect email or password."
             },
             status_code=401
@@ -164,17 +163,27 @@ async def register(
     username: str = Form(...),
     email: str = Form(...),
     password: str = Form(...),
+    confirm_password: str = Form(...),
     db: AsyncSession = Depends(get_db)
 ):
     username = username.strip()
     email = email.strip().lower()
+
+    if password != confirm_password:
+        return templates.TemplateResponse(
+        request,
+        "register.html",
+        {
+            "error": "Passwords do not match."
+        },
+        status_code=400
+    )
 
     if len(username) < 3 or len(username) > 50:
         return templates.TemplateResponse(
             request,
             "register.html",
             {
-                "hide_navigation": True,
                 "error": "Username must be between 3 and 50 characters."
             },
             status_code=400
@@ -185,7 +194,6 @@ async def register(
             request,
             "register.html",
             {
-                "hide_navigation": True,
                 "error": "Password must be between 8 and 72 characters."
             },
             status_code=400
@@ -205,7 +213,6 @@ async def register(
             request,
             "register.html",
             {
-                "hide_navigation": True,
                 "error": "Username or email is already registered."
             },
             status_code=400
@@ -227,7 +234,6 @@ async def register(
             request,
             "register.html",
             {
-                "hide_navigation": True,
                 "error": "Username or email is already registered."
             },
             status_code=400
