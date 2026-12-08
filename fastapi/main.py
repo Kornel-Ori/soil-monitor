@@ -1,4 +1,5 @@
 # uv run uvicorn main:app --reload
+# ads1115 library: uv add adafruit-circuitpython-ads1x15
 
 from contextlib import asynccontextmanager
 
@@ -10,8 +11,6 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
 from database import Base, engine, get_db
 from auth import (
@@ -53,14 +52,7 @@ app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
 
-@app.get("/", include_in_schema=False)
-async def login_page_home(request: Request):
-    return templates.TemplateResponse(
-        request,
-        "login.html"
-    )
-
-
+# Login page
 @app.get("/login", include_in_schema=False)
 async def login_page(request: Request):
     return templates.TemplateResponse(
@@ -69,13 +61,21 @@ async def login_page(request: Request):
     )
 
 
+@app.get("/", include_in_schema=False)
+async def login_page_home(request: Request):
+    return templates.TemplateResponse(
+        request,
+        "login.html"
+    )
+
+
+# Home page
 @app.get("/home", include_in_schema=False, name="home")
 async def home(
     request: Request,
     current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    # Get the user's plants
     result = await db.execute(
         select(models.Plant).where(
             models.Plant.user_id == current_user.id
@@ -84,29 +84,12 @@ async def home(
 
     plants_list = result.scalars().all()
 
-    # Get the latest sensor reading for the user's plants
-    reading_result = await db.execute(
-        select(models.Reading)
-        .join(models.Node)
-        .join(models.Plant)
-        .where(
-            models.Plant.user_id == current_user.id
-        )
-        .options(selectinload(models.Reading.node))
-        .order_by(models.Reading.recorded_at.desc())
-        .limit(1)
-    )
-
-    latest_reading = reading_result.scalar_one_or_none()
-
     return templates.TemplateResponse(
         request,
         "home.html",
         {
             "title": "Plant Soil Level",
-            "plants": plants_list,
-            "reading": latest_reading,
-            "current_user": current_user
+            "plants": plants_list
         }
     )
 
@@ -164,13 +147,7 @@ async def login(
     return response
 
 
-@app.get("/logout", include_in_schema=False)
-async def logout():
-    response = RedirectResponse("/", status_code=303)
-    response.delete_cookie(key="access_token", path="/")
-    return response
-
-
+# Registration page
 @app.get("/register", include_in_schema=False)
 async def register_page(request: Request):
     return templates.TemplateResponse(
@@ -179,6 +156,7 @@ async def register_page(request: Request):
     )
 
 
+# Process registration
 @app.post("/register", include_in_schema=False)
 async def register(
     request: Request,
@@ -262,3 +240,17 @@ async def register(
         )
 
     return RedirectResponse("/", status_code=303)
+
+
+# Logout
+@app.get("/logout", include_in_schema=False)
+async def logout():
+    response = RedirectResponse("/", status_code=303)
+
+    response.delete_cookie(
+        key="access_token",
+        httponly=True,
+        secure=False,
+        samesite="lax"
+    )
+    return response
