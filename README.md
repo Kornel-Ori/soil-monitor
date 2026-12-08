@@ -5,11 +5,11 @@
 
 ### Web Dashboard
 
-![Soil Monitor Homepage](images/homepage.png)
+![Soil Monitor Homepage](images/homepage.jpeg)
 
 ### Hardware Setup
 
-![Raspberry Pi Soil Monitor Device](images/soil-monitor-device.jpg)
+![Raspberry Pi Soil Monitor Device](images/soil-monitor-device.jpeg)
 
 ### Raspberry Pi Soil Moisture Monitoring System
 
