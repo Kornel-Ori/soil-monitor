@@ -1,17 +1,16 @@
-
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
-from database import get_db
 from auth import (
+    CurrentUser,
     hash_password,
     verify_password,
     create_access_token,
-    CurrentUser
 )
+from database import get_db
 from schemas import UserCreate, UserResponse, UserUpdate, TokenResponse
 
 
@@ -57,25 +56,25 @@ async def get_current_user_details(current_user: CurrentUser):
 
 
 @router.get("/", response_model=list[UserResponse])
-async def get_all_users(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.User))
-    return result.scalars().all()
+async def get_all_users(
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    return [current_user]
 
 
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: int,
-    db: AsyncSession = Depends(get_db)
+    current_user: CurrentUser
 ):
-    result = await db.get(models.User, user_id)
-
-    if result is None:
+    if user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
 
-    return result
+    return current_user
 
 
 @router.post(
@@ -104,20 +103,19 @@ async def create_new_user(
 async def update_existing_user(
     user_id: int,
     user: UserUpdate,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    result = await db.get(models.User, user_id)
-
-    if result is None:
+    if user_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="User not found"
         )
 
     for key, value in user.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
+        setattr(current_user, key, value)
 
     await db.commit()
-    await db.refresh(result)
+    await db.refresh(current_user)
 
-    return result
+    return current_user

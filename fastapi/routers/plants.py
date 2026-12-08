@@ -1,8 +1,10 @@
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import models
+from auth import CurrentUser
 from database import get_db
 from schemas import PlantCreate, PlantResponse, PlantUpdate
 
@@ -11,25 +13,39 @@ router = APIRouter(prefix="/plants", tags=["Plants"])
 
 
 @router.get("/", response_model=list[PlantResponse])
-async def get_all_plants(db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(models.Plant))
+async def get_all_plants(
+    current_user: CurrentUser,
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.user_id == current_user.id
+        )
+    )
     return result.scalars().all()
 
 
 @router.get("/{plant_id}", response_model=PlantResponse)
 async def get_plant(
     plant_id: int,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    result = await db.get(models.Plant, plant_id)
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.id == plant_id,
+            models.Plant.user_id == current_user.id
+        )
+    )
+    plant = result.scalar_one_or_none()
 
-    if result is None:
+    if plant is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Plant not found"
         )
 
-    return result
+    return plant
 
 
 @router.post(
@@ -39,9 +55,13 @@ async def get_plant(
 )
 async def create_new_plant(
     plant: PlantCreate,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    result = models.Plant(**plant.model_dump())
+    plant_data = plant.model_dump()
+    plant_data["user_id"] = current_user.id
+
+    result = models.Plant(**plant_data)
 
     db.add(result)
     await db.commit()
@@ -54,23 +74,30 @@ async def create_new_plant(
 async def update_existing_plant(
     plant_id: int,
     plant: PlantUpdate,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    result = await db.get(models.Plant, plant_id)
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.id == plant_id,
+            models.Plant.user_id == current_user.id
+        )
+    )
+    existing_plant = result.scalar_one_or_none()
 
-    if result is None:
+    if existing_plant is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Plant not found"
         )
 
     for key, value in plant.model_dump(exclude_unset=True).items():
-        setattr(result, key, value)
+        setattr(existing_plant, key, value)
 
     await db.commit()
-    await db.refresh(result)
+    await db.refresh(existing_plant)
 
-    return result
+    return existing_plant
 
 
 @router.delete(
@@ -79,17 +106,24 @@ async def update_existing_plant(
 )
 async def delete_existing_plant(
     plant_id: int,
+    current_user: CurrentUser,
     db: AsyncSession = Depends(get_db)
 ):
-    result = await db.get(models.Plant, plant_id)
+    result = await db.execute(
+        select(models.Plant).where(
+            models.Plant.id == plant_id,
+            models.Plant.user_id == current_user.id
+        )
+    )
+    plant = result.scalar_one_or_none()
 
-    if result is None:
+    if plant is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Plant not found"
         )
 
-    await db.delete(result)
+    await db.delete(plant)
     await db.commit()
 
     return None
