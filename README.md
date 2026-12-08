@@ -11,11 +11,11 @@
 
 ![Raspberry Pi Soil Monitor Device](images/soil-monitor-device.jpg)
 
-### Raspberry Pi Soil Moisture Monitoring System
+## Raspberry Pi Soil Moisture Monitoring System
 
 A Raspberry Pi-based IoT project that monitors soil moisture levels using an analogue soil moisture sensor. The system collects and processes sensor readings using an ADS1115 analogue-to-digital converter and transmits the data through MQTT to a web application. Users can access the web dashboard to monitor soil moisture levels and view historical readings.
 
-#### Project Overview
+## Project Overview
 
 The aim of this project is to develop an IoT-based soil moisture monitoring system that collects readings from plant pots using a Raspberry Pi 5.
 
@@ -34,7 +34,7 @@ A FastAPI web application hosted on AWS receives and stores the readings in an S
 - Deploy and host the application on an AWS EC2 server using Docker.
 - Develop a modular system that can be extended with additional sensors in the future.
 
-### ## How It Works
+## How It Works
 
 1. **Soil Moisture Measurement:** The analogue soil moisture sensor measures the moisture level in the soil and produces an analogue voltage signal.
 2. **Analogue-to-Digital Conversion:** The ADS1115 ADC converts the sensor's analogue signal into digital readings that can be processed by the Raspberry Pi.
